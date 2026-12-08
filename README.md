@@ -25,8 +25,9 @@ The `security` library provides a standardized way to handle authentication acro
 - **`JwtUtils`**: Handles token generation, validation, and claim extraction.
 - **`JwtAuthenticationFilter`**: A per-request filter that extracts JWT from the `Authorization: Bearer <token>` header
   and populates the `SecurityContext`.
-- **`SharedSecurityConfig`**: Pre-configured `SecurityFilterChain` that enables stateless sessions and JWT
-  authentication.
+- **`JwtSecurity`**: Applies the shared setup (CORS, stateless sessions, JWT authentication, open health and preflight)
+  to an `HttpSecurity`. Each service defines its own `SecurityFilterChain` and passes only its own URL rules.
+- **`SharedSecurityConfig`**: Provides the shared `CorsConfigurationSource`.
 
 ### How to use:
 

@@ -61,7 +61,7 @@ project-tanuki-back/
 ├── libs/                                # Shared Java libraries & database migrations
 │   ├── common/                          # Global exception handler, common DTOs (ErrorResponse, UploadUrlResponse)
 │   ├── gcp/                             # GCP Storage configuration & V4 signed URL generators
-│   ├── security/                        # JWT authentication filter, JwtUtils, CorsProperties, SharedSecurityConfig
+│   ├── security/                        # JWT authentication filter, JwtUtils, CorsProperties, JwtSecurity
 │   └── liquibase/                       # Centralized database changelogs, test SQL datasets, migration Dockerfile
 ├── services/                            # Core microservices & workers
 │   ├── auth-service/                    # Port 8081: User authentication, registration, OAuth2, JWT tokens
@@ -108,7 +108,7 @@ project-tanuki-back/
     - Own profile management (`GET /api/v1/profile`, `PUT /api/v1/profile`); the user ID always comes from the JWT.
     - Internal API used by other services, hand-written in `ProfileController` (not part of `openapi.yaml`):
       `GET /internal/profiles/{userId}`, `POST /internal/profiles/{userId}` (create or update) and
-      `POST /internal/profiles/bulk` (profiles for a list of user IDs). Note that `SharedSecurityConfig` currently
+      `POST /internal/profiles/bulk` (profiles for a list of user IDs). Note that profile-service's `SecurityConfig`
       permits `/internal/**` without authentication, so access must be restricted at the network / Cloud Run level.
     - Avatar management: Generating GCS V4 signed upload URLs (`GET /api/v1/profile/upload-url?contentType=...`) with
       content-type restrictions (`image/jpeg`, `image/png`, `image/webp`) and size limits (max 5MB).
@@ -198,10 +198,15 @@ All Java services depend on shared libraries located in the `libs/` directory.
     - `JwtAuthenticationFilter.java`: `OncePerRequestFilter` that intercepts incoming requests, reads
       `Authorization: Bearer <token>`, validates the token via `JwtUtils`, and populates
       `SecurityContextHolder.getContext().setAuthentication(...)`.
-    - `SharedSecurityConfig.java`: Configures `SecurityFilterChain` with stateless session policy
-      (`SessionCreationPolicy.STATELESS`), CORS filter from `CorsProperties`, and registers `JwtAuthenticationFilter`.
-    - `CorsProperties.java`: Configuration properties mapped to `app.cors` (`allowed-origins`, `allowed-methods`,
-      `allowed-headers`, `allow-credentials`).
+    - `JwtSecurity.java`: Applies the setup every service shares to an `HttpSecurity`: CORS, no CSRF, stateless
+      sessions, a bare `401` for unauthenticated requests and `JwtAuthenticationFilter`. CORS preflight and
+      `/actuator/health` are always open and everything else needs authentication. Each service defines its own
+      `SecurityFilterChain` and passes only its own rules, e.g.
+      `jwtSecurity.apply(http, auth -> auth.requestMatchers(HttpMethod.GET, "/api/v1/temples").permitAll()).build()`.
+    - `SharedSecurityConfig.java`: Provides the `CorsConfigurationSource` bean built from `CorsProperties`. There is no
+      default `SecurityFilterChain`: a service without its own gets Spring Boot's locked-down default.
+    - `CorsProperties.java`: Configuration properties mapped to `app.cors` (`allowed-origins`; methods, headers and
+      credentials are fixed in `SharedSecurityConfig`).
     - `SecurityUtils.java`: Static utility to retrieve the current authenticated `UUID` user ID or roles from
       `SecurityContext`.
 
