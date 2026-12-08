@@ -108,8 +108,9 @@ project-tanuki-back/
     - Own profile management (`GET /api/v1/profile`, `PUT /api/v1/profile`); the user ID always comes from the JWT.
     - Internal API used by other services, hand-written in `ProfileController` (not part of `openapi.yaml`):
       `GET /internal/profiles/{userId}`, `POST /internal/profiles/{userId}` (create or update) and
-      `POST /internal/profiles/bulk` (profiles for a list of user IDs). Note that profile-service's `SecurityConfig`
-      permits `/internal/**` without authentication, so access must be restricted at the network / Cloud Run level.
+      `POST /internal/profiles/bulk` (profiles for a list of user IDs). They require the caller's Google identity token
+      only when `INTERNAL_AUTH_ENABLED=true`, which is off by default for now: until it is switched on (see
+      `ENRICHMENT.md`, section 5.5) `/internal/**` is open and access must be restricted at the network / Cloud Run level.
     - Avatar management: Generating GCS V4 signed upload URLs (`GET /api/v1/profile/upload-url?contentType=...`) with
       content-type restrictions (`image/jpeg`, `image/png`, `image/webp`) and size limits (max 5MB).
     - Asynchronous old avatar cleanup in GCS upon avatar updates (`AvatarChangedEvent` -> `AvatarCleanupService`).
@@ -209,6 +210,11 @@ All Java services depend on shared libraries located in the `libs/` directory.
       credentials are fixed in `SharedSecurityConfig`).
     - `SecurityUtils.java`: Static utility to retrieve the current authenticated `UUID` user ID or roles from
       `SecurityContext`.
+    - `internal/`: service-to-service authentication for `/internal/**` with Google-signed OIDC identity tokens.
+      `InternalSecurity` builds the `/internal/**` chain (declare it `@Order(1)`, ahead of the `JwtSecurity` chain; goshuin
+      and profile do), `InternalAuthFilter` checks the token and that the caller is one of
+      `app.internal-auth.allowed-emails`, and `ServiceIdTokenSupplier` mints the token a caller sends. It is off when
+      `app.internal-auth.enabled=false`, which leaves `/internal/**` open. See `ENRICHMENT.md`, section 5.5.
 
 ### 3. `libs/gcp`
 

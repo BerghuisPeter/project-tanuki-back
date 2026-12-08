@@ -43,6 +43,12 @@ spring:
             connectTimeout: 2000
             readTimeout: 3000
 
+app:
+  profile-client:
+    id-token:
+      enabled: ${PROFILE_AUTH_ENABLED:false} # send this service's identity token to profile-service's /internal/**
+      audience: ${PROFILE_SERVICE_AUDIENCE:${PROFILE_SERVICE_URL:}}
+
 server:
   port: ${PORT:8081}
   forward-headers-strategy: framework

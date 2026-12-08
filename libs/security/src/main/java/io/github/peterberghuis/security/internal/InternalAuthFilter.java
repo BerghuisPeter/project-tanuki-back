@@ -1,4 +1,4 @@
-package io.github.peterberghuis.goshuin.config;
+package io.github.peterberghuis.security.internal;
 
 import com.google.api.client.json.webtoken.JsonWebSignature;
 import com.google.auth.oauth2.TokenVerifier;
@@ -17,12 +17,13 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.List;
 
 /**
  * Accepts a request only when it carries a valid Google-signed OIDC identity token (signature, issuer, expiry and
- * audience are checked by the {@link TokenVerifier}) for the one allowed service account.
- * Not a Spring bean on purpose: it is added to the {@code /internal/**} filter chain only.
+ * audience are checked by the {@link TokenVerifier}) of one of the allowed service accounts.
+ * Not a Spring bean on purpose: it is added to the {@code /internal/**} filter chain only, by {@link InternalSecurity}.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -31,7 +32,7 @@ public class InternalAuthFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final TokenVerifier tokenVerifier;
-    private final String allowedEmail;
+    private final Collection<String> allowedEmails;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -51,16 +52,17 @@ public class InternalAuthFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (!Boolean.TRUE.equals(payload.get("email_verified"))
-                || !(payload.get("email") instanceof String email)
-                || !allowedEmail.equalsIgnoreCase(email)) {
-            log.warn("Rejected internal request to {}: caller is not the allowed service account", request.getRequestURI());
+        String caller = Boolean.TRUE.equals(payload.get("email_verified")) && payload.get("email") instanceof String email
+                ? allowedEmails.stream().filter(email::equalsIgnoreCase).findFirst().orElse(null)
+                : null;
+        if (caller == null) {
+            log.warn("Rejected internal request to {}: caller is not an allowed service account", request.getRequestURI());
             reject(response, HttpStatus.FORBIDDEN, "Caller is not allowed");
             return;
         }
 
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
-                allowedEmail, null, List.of(new SimpleGrantedAuthority("ROLE_SYSTEM"))));
+                caller, null, List.of(new SimpleGrantedAuthority("ROLE_SYSTEM"))));
         filterChain.doFilter(request, response);
     }
 

@@ -330,13 +330,32 @@ Configuration:
 |:--------------------|:---------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------|
 | `goshuin-service`   | `app.internal-auth.enabled` (default `true`, `false` in `application-local.yml`) | `false` leaves `/internal/**` open. When `true` the service refuses to start without the two settings below                      |
 | `goshuin-service`   | `INTERNAL_AUTH_AUDIENCE`                                                         | Expected `aud`: the `goshuin-service` URL, identical to the worker's `GOSHUIN_SERVICE_URL` (no trailing slash)                   |
-| `goshuin-service`   | `INTERNAL_AUTH_ALLOWED_EMAIL`                                                    | Email of the worker's service account                                                                                            |
+| `goshuin-service`   | `INTERNAL_AUTH_ALLOWED_EMAIL`                                                    | Email of the worker's service account (comma-separated when more than one; property `app.internal-auth.allowed-emails`)         |
 | `enrichment-worker` | `GOSHUIN_AUTH_ENABLED` (default `false`)                                         | `true` sends the identity token (fetched from the Cloud Run metadata server, `format=full` so `email` is included) on every call |
 
 Responses: `401` for a missing, malformed, expired or wrongly signed token or wrong audience; `403` for a valid token
 of any other caller than the allowed service account.
 
-The same mechanism applies to the other service-to-service `/internal/**` endpoints (for example `profile-service`).
+The same mechanism protects `profile-service`'s `/internal/**` endpoints, which `auth-service` and `goshuin-service`
+call. The verifier lives in `libs/security` (`InternalSecurity`, `InternalAuthFilter`, `InternalAuthProperties`) and a
+service that serves `/internal/**` declares its chain with it. Each caller sends its own service account's token
+(`ServiceIdTokenSupplier`, minted with `format=full` like the worker's). It is rolled out in two steps, because a
+caller that sends no token to an enforcing `profile-service` gets `401`, and the Feign fallbacks then hide that from
+the user (`auth-service` registers the user without a profile; `goshuin-service` shows no author profiles):
+
+1. Deploy with everything off (the default). Set `PROFILE_AUTH_ENABLED=true` and `PROFILE_SERVICE_AUDIENCE` on
+   `auth-service` and `goshuin-service`: they now send their token, which `profile-service` still ignores. A failure to
+   get a token is logged as a warning and the request goes out without one.
+2. Set `INTERNAL_AUTH_ENABLED=true`, `INTERNAL_AUTH_AUDIENCE` and `INTERNAL_AUTH_ALLOWED_EMAIL` (both callers' service
+   accounts, comma-separated) on `profile-service`. It refuses to start when enabled without the last two.
+
+| Where                                   | Setting                                                | Effect                                                                                                                  |
+|:----------------------------------------|:-------------------------------------------------------|:------------------------------------------------------------------------------------------------------------------------|
+| `profile-service`                       | `INTERNAL_AUTH_ENABLED` (default `false`)              | `true` requires the caller's identity token on `/internal/**`; `false` leaves it open                                   |
+| `profile-service`                       | `INTERNAL_AUTH_AUDIENCE`                               | Expected `aud`: the `profile-service` URL, identical to the callers' `PROFILE_SERVICE_AUDIENCE`                         |
+| `profile-service`                       | `INTERNAL_AUTH_ALLOWED_EMAIL`                          | Service account emails of `auth-service` and `goshuin-service`, comma-separated                                         |
+| `auth-service`, `goshuin-service`       | `PROFILE_AUTH_ENABLED` (default `false`)               | `true` sends the identity token on every `profile-service` call; needs Cloud Run (or a service account key) credentials |
+| `auth-service`, `goshuin-service`       | `PROFILE_SERVICE_AUDIENCE` (default `PROFILE_SERVICE_URL`) | The `aud` to request the token for: the `profile-service` URL exactly as `profile-service` expects it            |
 
 #### 5.6 Not an endpoint: the sweep
 

@@ -50,7 +50,11 @@ app:
   internal-auth:
     enabled: true
     audience: ${INTERNAL_AUTH_AUDIENCE:}
-    allowed-email: ${INTERNAL_AUTH_ALLOWED_EMAIL:}
+    allowed-emails: ${INTERNAL_AUTH_ALLOWED_EMAIL:} # comma-separated service account emails
+  profile-client:
+    id-token:
+      enabled: ${PROFILE_AUTH_ENABLED:false} # send this service's identity token to profile-service's /internal/**
+      audience: ${PROFILE_SERVICE_AUDIENCE:${PROFILE_SERVICE_URL:}}
 
 server:
   port: ${PORT:8083}

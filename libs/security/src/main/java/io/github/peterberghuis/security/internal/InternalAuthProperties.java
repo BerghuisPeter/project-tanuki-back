@@ -1,13 +1,15 @@
-package io.github.peterberghuis.goshuin.config;
+package io.github.peterberghuis.security.internal;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.List;
+
 /**
  * Protects {@code /internal/**} with a Google-signed OIDC identity token (ENRICHMENT.md, section 5.5).
- * Enabled unless switched off, so a deployment that forgets to configure it fails to start instead of
- * exposing the endpoints. The local profile switches it off.
+ * Enabled unless switched off, so a service that uses {@link InternalSecurity} and forgets to configure it fails to
+ * start instead of exposing the endpoints. The local profile switches it off.
  */
 @Data
 @Configuration
@@ -22,7 +24,7 @@ public class InternalAuthProperties {
     private String audience;
 
     /**
-     * Email of the one service account (the enrichment worker's) allowed to call {@code /internal/**}.
+     * Emails of the service accounts allowed to call {@code /internal/**}; a comma-separated value binds to the list.
      */
-    private String allowedEmail;
+    private List<String> allowedEmails = List.of();
 }

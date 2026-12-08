@@ -29,6 +29,14 @@ gcp:
         - image/png
         - image/webp
 
+app:
+  internal-auth:
+    # Off for now, which leaves /internal/** open. Switch on once auth-service and goshuin-service send their identity
+    # token (PROFILE_AUTH_ENABLED=true there) and the two settings below are provisioned.
+    enabled: ${INTERNAL_AUTH_ENABLED:false}
+    audience: ${INTERNAL_AUTH_AUDIENCE:} # this service's URL, as the callers request the token for it
+    allowed-emails: ${INTERNAL_AUTH_ALLOWED_EMAIL:} # comma-separated: the auth-service and goshuin-service accounts
+
 server:
   port: ${PORT:8082}
 

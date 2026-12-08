@@ -1,4 +1,4 @@
-package io.github.peterberghuis.goshuin.config;
+package io.github.peterberghuis.security.internal;
 
 import com.google.api.client.json.webtoken.JsonWebSignature;
 import com.google.auth.oauth2.TokenVerifier;
@@ -10,6 +10,8 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -17,6 +19,7 @@ import static org.mockito.Mockito.*;
 class InternalAuthFilterTest {
 
     private static final String WORKER_EMAIL = "enrichment-worker@tanuki-dev.iam.gserviceaccount.com";
+    private static final String AUTH_EMAIL = "auth-service@tanuki-dev.iam.gserviceaccount.com";
 
     private final TokenVerifier tokenVerifier = mock(TokenVerifier.class);
     private final FilterChain chain = mock(FilterChain.class);
@@ -26,7 +29,7 @@ class InternalAuthFilterTest {
 
     @BeforeEach
     void setUp() {
-        filter = new InternalAuthFilter(tokenVerifier, WORKER_EMAIL);
+        filter = new InternalAuthFilter(tokenVerifier, List.of(WORKER_EMAIL, AUTH_EMAIL));
     }
 
     @AfterEach
@@ -125,6 +128,29 @@ class InternalAuthFilterTest {
         assertNotNull(authentication);
         assertEquals(WORKER_EMAIL, authentication.getPrincipal());
         assertEquals("ROLE_SYSTEM", authentication.getAuthorities().iterator().next().getAuthority());
+    }
+
+    @Test
+    void validTokenOfAnotherAllowedServiceAccount_ContinuesChainAsThatCaller() throws Exception {
+        request.addHeader("Authorization", "Bearer token");
+        when(tokenVerifier.verify("token")).thenReturn(token(AUTH_EMAIL, true));
+
+        filter.doFilter(request, response, chain);
+
+        verify(chain).doFilter(request, response);
+        assertEquals(AUTH_EMAIL, SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+    }
+
+    @Test
+    void noAllowedServiceAccounts_RejectsEveryone() throws Exception {
+        filter = new InternalAuthFilter(tokenVerifier, List.of());
+        request.addHeader("Authorization", "Bearer token");
+        when(tokenVerifier.verify("token")).thenReturn(token(WORKER_EMAIL, true));
+
+        filter.doFilter(request, response, chain);
+
+        assertEquals(403, response.getStatus());
+        verify(chain, never()).doFilter(any(), any());
     }
 
     private JsonWebSignature token(String email, boolean emailVerified) {

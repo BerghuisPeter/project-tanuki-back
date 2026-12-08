@@ -11,7 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-@FeignClient(name = "profile-service", fallbackFactory = ProfileClientFallbackFactory.class)
+@FeignClient(name = "profile-service", configuration = ProfileClientConfiguration.class,
+        fallbackFactory = ProfileClientFallbackFactory.class)
 public interface ProfileClient {
 
     @GetMapping("/internal/profiles/{userId}")
