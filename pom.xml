@@ -14,13 +14,13 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>libs/common</module>
+        <module>libs/security</module>
+        <module>libs/gcp</module>
+        <module>libs/liquibase</module>
         <module>services/auth-service</module>
         <module>services/profile-service</module>
         <module>services/goshuin-service</module>
-        <module>libs/security</module>
-        <module>libs/common</module>
-        <module>libs/liquibase</module>
-        <module>libs/gcp</module>
     </modules>
 
     <properties>
@@ -41,17 +41,12 @@
         <guava.version>33.7.2-jre</guava.version>
     </properties>
 
-    <!-- Dependencies shared by ALL modules -->
+    <!-- Dependencies shared by ALL modules (the PostgreSQL driver is declared by the services that need it) -->
     <dependencies>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
-        </dependency>
-        <dependency>
-            <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
-            <scope>runtime</scope>
         </dependency>
     </dependencies>
 
@@ -93,6 +88,46 @@
     </dependencyManagement>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <!-- Shared OpenAPI generator setup: each service only declares its executions with the inputSpec and
+                     the api/model packages. The common DTO mappings are harmless where a spec has no such schema. -->
+                <plugin>
+                    <groupId>org.openapitools</groupId>
+                    <artifactId>openapi-generator-maven-plugin</artifactId>
+                    <version>${openapi-generator.version}</version>
+                    <configuration>
+                        <generatorName>spring</generatorName>
+                        <importMappings>
+                            <importMapping>ErrorResponse=io.github.peterberghuis.common.dto.ErrorResponse</importMapping>
+                            <importMapping>UploadUrlResponse=io.github.peterberghuis.common.dto.UploadUrlResponse</importMapping>
+                        </importMappings>
+                        <typeMappings>
+                            <typeMapping>ErrorResponse=io.github.peterberghuis.common.dto.ErrorResponse</typeMapping>
+                            <typeMapping>UploadUrlResponse=io.github.peterberghuis.common.dto.UploadUrlResponse</typeMapping>
+                        </typeMappings>
+                        <configOptions>
+                            <interfaceOnly>true</interfaceOnly>
+                            <useSpringBoot3>true</useSpringBoot3>
+                            <useJakartaEe>true</useJakartaEe>
+                            <unhandledException>true</unhandledException>
+                            <useTags>true</useTags>
+                        </configOptions>
+                    </configuration>
+                </plugin>
+                <!-- `spring-boot:run` starts with the local profile. The packaged jars have no default profile, so a
+                     deployment must set SPRING_PROFILES_ACTIVE explicitly. -->
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <configuration>
+                        <profiles>
+                            <profile>local</profile>
+                        </profiles>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

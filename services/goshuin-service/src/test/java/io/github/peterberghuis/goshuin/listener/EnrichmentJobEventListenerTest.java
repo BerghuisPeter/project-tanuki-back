@@ -1,7 +1,7 @@
 package io.github.peterberghuis.goshuin.listener;
 
-import io.github.peterberghuis.gcp.config.GcpPubSubProperties;
-import io.github.peterberghuis.gcp.pubsub.PubSubPublisherService;
+import io.github.peterberghuis.goshuin.pubsub.GcpPubSubProperties;
+import io.github.peterberghuis.goshuin.pubsub.PubSubPublisherService;
 import io.github.peterberghuis.goshuin.entity.EnrichmentResourceType;
 import io.github.peterberghuis.goshuin.event.EnrichmentJobCreatedEvent;
 import org.junit.jupiter.api.Test;

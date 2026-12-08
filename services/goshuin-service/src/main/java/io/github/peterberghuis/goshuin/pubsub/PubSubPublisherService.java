@@ -1,4 +1,4 @@
-package io.github.peterberghuis.gcp.pubsub;
+package io.github.peterberghuis.goshuin.pubsub;
 
 import com.google.api.core.ApiFuture;
 import com.google.api.gax.core.CredentialsProvider;
@@ -11,13 +11,11 @@ import com.google.cloud.pubsub.v1.Publisher;
 import com.google.protobuf.ByteString;
 import com.google.pubsub.v1.PubsubMessage;
 import com.google.pubsub.v1.TopicName;
-import io.github.peterberghuis.gcp.config.GcpPubSubProperties;
 import io.github.peterberghuis.gcp.config.GcpStorageProperties;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
@@ -37,7 +35,7 @@ public class PubSubPublisherService {
     private volatile ManagedChannel emulatorChannel;
 
     public PubSubPublisherService(GcpPubSubProperties pubSubProperties,
-                                  @Autowired(required = false) GcpStorageProperties storageProperties) {
+                                  GcpStorageProperties storageProperties) {
         this.pubSubProperties = pubSubProperties;
         this.storageProperties = storageProperties;
     }
@@ -101,7 +99,7 @@ public class PubSubPublisherService {
 
             String emulatorHost = pubSubProperties.getEmulatorHost();
             String credentialsJson = pubSubProperties.getCredentialsJson();
-            if ((credentialsJson == null || credentialsJson.isBlank()) && storageProperties != null) {
+            if (credentialsJson == null || credentialsJson.isBlank()) {
                 credentialsJson = storageProperties.getCredentialsJson();
             }
 

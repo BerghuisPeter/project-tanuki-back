@@ -1,6 +1,5 @@
-package io.github.peterberghuis.gcp.pubsub;
+package io.github.peterberghuis.goshuin.pubsub;
 
-import io.github.peterberghuis.gcp.config.GcpPubSubProperties;
 import io.github.peterberghuis.gcp.config.GcpStorageProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

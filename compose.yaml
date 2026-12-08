@@ -60,6 +60,7 @@ services:
     ports:
       - '8081:8081'
     environment:
+      - SPRING_PROFILES_ACTIVE=local # no default profile in the images; local applies the Liquibase changelogs on startup
       - SPRING_DATASOURCE_URL=jdbc:postgresql://tanuki-db:5432/tanuki-db
       - SPRING_DATASOURCE_USERNAME=myuser
       - SPRING_DATASOURCE_PASSWORD=secret
@@ -78,6 +79,7 @@ services:
     ports:
       - '8082:8082'
     environment:
+      - SPRING_PROFILES_ACTIVE=local # no default profile in the images; local applies the Liquibase changelogs on startup
       - SPRING_DATASOURCE_URL=jdbc:postgresql://tanuki-db:5432/tanuki-db
       - SPRING_DATASOURCE_USERNAME=myuser
       - SPRING_DATASOURCE_PASSWORD=secret
@@ -93,6 +95,7 @@ services:
     ports:
       - '8083:8083'
     environment:
+      - SPRING_PROFILES_ACTIVE=local # no default profile in the images; local applies the Liquibase changelogs on startup
       - SPRING_DATASOURCE_URL=jdbc:postgresql://tanuki-db:5432/tanuki-db
       - SPRING_DATASOURCE_USERNAME=myuser
       - SPRING_DATASOURCE_PASSWORD=secret

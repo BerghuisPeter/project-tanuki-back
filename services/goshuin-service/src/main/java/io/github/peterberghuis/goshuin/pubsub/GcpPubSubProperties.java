@@ -1,4 +1,4 @@
-package io.github.peterberghuis.gcp.config;
+package io.github.peterberghuis.goshuin.pubsub;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;

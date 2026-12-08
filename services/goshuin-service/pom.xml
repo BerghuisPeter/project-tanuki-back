@@ -31,6 +31,10 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <groupId>com.google.cloud</groupId>
+            <artifactId>google-cloud-pubsub</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
@@ -45,6 +49,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-liquibase</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -102,7 +111,6 @@
             <plugin>
                 <groupId>org.openapitools</groupId>
                 <artifactId>openapi-generator-maven-plugin</artifactId>
-                <version>${openapi-generator.version}</version>
                 <executions>
                     <execution>
                         <id>public-api</id>
@@ -111,28 +119,8 @@
                         </goals>
                         <configuration>
                             <inputSpec>${project.basedir}/openapi.yaml</inputSpec>
-                            <generatorName>spring</generatorName>
                             <apiPackage>io.github.peterberghuis.goshuin.api</apiPackage>
                             <modelPackage>io.github.peterberghuis.goshuin.dto</modelPackage>
-                            <importMappings>
-                                <importMapping>ErrorResponse=io.github.peterberghuis.common.dto.ErrorResponse
-                                </importMapping>
-                                <importMapping>UploadUrlResponse=io.github.peterberghuis.common.dto.UploadUrlResponse
-                                </importMapping>
-                            </importMappings>
-                            <typeMappings>
-                                <typeMapping>ErrorResponse=io.github.peterberghuis.common.dto.ErrorResponse
-                                </typeMapping>
-                                <typeMapping>UploadUrlResponse=io.github.peterberghuis.common.dto.UploadUrlResponse
-                                </typeMapping>
-                            </typeMappings>
-                            <configOptions>
-                                <interfaceOnly>true</interfaceOnly>
-                                <useSpringBoot3>true</useSpringBoot3>
-                                <useJakartaEe>true</useJakartaEe>
-                                <unhandledException>true</unhandledException>
-                                <useTags>true</useTags>
-                            </configOptions>
                         </configuration>
                     </execution>
                     <execution>
@@ -142,24 +130,8 @@
                         </goals>
                         <configuration>
                             <inputSpec>${project.basedir}/internal-openapi.yaml</inputSpec>
-                            <generatorName>spring</generatorName>
                             <apiPackage>io.github.peterberghuis.goshuin.internal.api</apiPackage>
                             <modelPackage>io.github.peterberghuis.goshuin.internal.dto</modelPackage>
-                            <importMappings>
-                                <importMapping>ErrorResponse=io.github.peterberghuis.common.dto.ErrorResponse
-                                </importMapping>
-                            </importMappings>
-                            <typeMappings>
-                                <typeMapping>ErrorResponse=io.github.peterberghuis.common.dto.ErrorResponse
-                                </typeMapping>
-                            </typeMappings>
-                            <configOptions>
-                                <interfaceOnly>true</interfaceOnly>
-                                <useSpringBoot3>true</useSpringBoot3>
-                                <useJakartaEe>true</useJakartaEe>
-                                <unhandledException>true</unhandledException>
-                                <useTags>true</useTags>
-                            </configOptions>
                         </configuration>
                     </execution>
                 </executions>

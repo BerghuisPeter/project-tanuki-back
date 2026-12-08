@@ -31,7 +31,7 @@ and map explorations with automated asynchronous data enrichment (geocoding, tra
 | **Microservice Client**  | Spring Cloud OpenFeign + Resilience4j | Declarative REST clients with circuit breakers                        |
 | **Security / Auth**      | Spring Security + JJWT 0.13.0         | Stateless JWT authentication, Google OAuth2 Client                    |
 | **Python Worker**        | Python 3.12 / FastAPI / Pydantic      | Asynchronous event processing, Google Cloud SDKs                      |
-| **Database**             | PostgreSQL 16+                        | Schema-per-service isolation, Liquibase migrations                    |
+| **Database**             | PostgreSQL 16+ (local), CockroachDB (dev/prod profiles) | Schema-per-service isolation, Liquibase migrations                    |
 | **Mapping / Tiles**      | TileServer-GL (MapTiler)              | Serves Japan OSM vector map tiles (`.mbtiles`)                        |
 | **Cloud Infrastructure** | Google Cloud Platform (GCP)           | Cloud Run, Cloud SQL, Cloud Storage (GCS), Pub/Sub, Artifact Registry |
 | **CI / CD**              | GitHub Actions                        | Modular reusable workflows (`.github/workflows/`)                     |
@@ -136,7 +136,8 @@ project-tanuki-back/
     separate from the public `openapi.yaml`. See `ENRICHMENT.md`, section 5.
 - **Inter-Service Communication**:
     - Calls `profile-service` via OpenFeign to fetch author profile details.
-    - Publishes enrichment requests to GCP Pub/Sub topic `enrichment-requests`.
+    - Publishes enrichment requests to GCP Pub/Sub topic `enrichment-requests` (`PubSubPublisherService` lives in this
+      service, not in `libs/gcp`, because no other service publishes).
 
 ### 4. `enrichment-worker`
 
@@ -182,6 +183,10 @@ All Java services depend on shared libraries located in the `libs/` directory.
       `AccessDeniedException`, the exception's own status for `ResponseStatusException`, `500` with a generic message
       for anything unexpected. Spring MVC's built-in exceptions keep their standard status (`404` unmapped route,
       `405`, `415`, missing or mistyped request parameters). `auth-service` extends it with `AuthExceptionHandler`.
+    - `tanuki-shared-dev.yml` / `tanuki-shared-prod.yml` (resources): datasource, JWT, CORS, logging and Hibernate
+      settings shared by every service in that environment. Each service's `application-dev.yml` / `application-prod.yml`
+      pulls them in with `spring.config.import: classpath:tanuki-shared-<env>.yml` and only adds what is specific to it
+      (e.g. auth's OAuth client id and frontend URL).
 
 ### 2. `libs/security`
 
@@ -292,6 +297,9 @@ Changelogs are stored centrally in `libs/liquibase/src/main/resources/db/changel
   startup.
 - **Dev / Prod (`application-dev.yml` / `application-prod.yml`)**: `spring.liquibase.enabled: false`. Migrations are
   executed in CI/CD via dedicated Cloud Run jobs before services deploy.
+- **No default Spring profile**: the packaged services do not default to `local`. A deployment must set
+  `SPRING_PROFILES_ACTIVE` (`dev` / `prod`; `compose.yaml` sets `local`). `spring-boot:run` and the IntelliJ run
+  configurations in `.run/` start with `local`.
 
 ---
 
