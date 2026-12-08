@@ -1,6 +1,4 @@
 spring:
-  profiles:
-    active: local
   application:
     name: goshuin-service
   jpa:
@@ -10,6 +8,7 @@ spring:
     properties:
       hibernate:
         default_schema: goshuin_schema
+        default_batch_fetch_size: 50
   datasource:
     driver-class-name: org.postgresql.Driver
     hikari:
@@ -19,6 +18,43 @@ spring:
     enabled: false
     default-schema: goshuin_schema
     liquibase-schema: goshuin_schema
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+      client:
+        config:
+          profile-service:
+            url: ${PROFILE_SERVICE_URL:http://localhost:8082}
+            connectTimeout: 2000
+            readTimeout: 3000
+
+gcp:
+  storage:
+    bucket-name: ${GCP_STORAGE_BUCKET_NAME:}
+    credentials-json: ${GCP_STORAGE_CREDENTIALS_JSON:}
+    goshuin:
+      max-size-bytes: 10485760 # 10MB
+      allowed-content-types:
+        - image/jpeg
+        - image/png
+        - image/webp
+  pubsub:
+    project-id: ${GCP_PROJECT_ID:${GOOGLE_CLOUD_PROJECT:tanuki-dev}}
+    topic-name: ${ENRICHMENT_TOPIC_NAME:${GCP_PUBSUB_TOPIC_NAME:enrichment-requests}}
+    credentials-json: ${GCP_STORAGE_CREDENTIALS_JSON:${GCP_PUBSUB_CREDENTIALS_JSON:}}
+    enabled: ${GCP_PUBSUB_ENABLED:true}
+    emulator-host: ${PUBSUB_EMULATOR_HOST:}
+
+app:
+  internal-auth:
+    enabled: true
+    audience: ${INTERNAL_AUTH_AUDIENCE:}
+    allowed-emails: ${INTERNAL_AUTH_ALLOWED_EMAIL:} # comma-separated service account emails
+  profile-client:
+    id-token:
+      enabled: ${PROFILE_AUTH_ENABLED:false} # send this service's identity token to profile-service's /internal/**
+      audience: ${PROFILE_SERVICE_AUDIENCE:${PROFILE_SERVICE_URL:}}
 
 server:
   port: ${PORT:8083}

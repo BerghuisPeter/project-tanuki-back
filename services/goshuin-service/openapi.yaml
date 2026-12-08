@@ -9,10 +9,152 @@ servers:
 paths:
   /api/v1/goshuin:
     get:
-      summary: Get all goshuins
-      operationId: getGoshuins
+      summary: Search goshuins
+      operationId: searchGoshuins
       tags:
         - Goshuin
+      parameters:
+        - name: format
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/GoshuinFormat'
+        - name: pages
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: integer
+              format: int32
+        - name: affiliation
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AffiliationType'
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: mine
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: sort
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/GoshuinSort'
+        - name: limit
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - name: lat
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+        - name: lng
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+        - name: nextPageToken
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: enrichmentStatuses
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/EnrichmentStatus'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoshuinSearchResponse'
+    post:
+      summary: Create a new goshuin
+      operationId: createGoshuin
+      tags:
+        - Goshuin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoshuinCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Goshuin'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/goshuin/upload-url:
+    get:
+      summary: Get a signed URL for goshuin image upload
+      operationId: getGoshuinUploadUrl
+      tags:
+        - Goshuin
+      parameters:
+        - name: contentType
+          in: query
+          required: true
+          schema:
+            type: string
+          example: "image/jpeg"
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/goshuin/{id}/comments:
+    get:
+      summary: Get all comments for a particular goshuin
+      operationId: getGoshuinComments
+      tags:
+        - Goshuin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: OK
@@ -21,7 +163,83 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Goshuin'
+                  type: object
+                  additionalProperties:
+                    type: string
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/temples:
+    get:
+      summary: search temples
+      operationId: searchTemples
+      tags:
+        - Temple
+      parameters:
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: affiliationType
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AffiliationType'
+        - name: mine
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: enrichmentStatuses
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/EnrichmentStatus'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Temple'
+    post:
+      summary: Add a new temple
+      operationId: addTemple
+      tags:
+        - Temple
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TempleCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Temple'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '401':
           description: Unauthorized
           content:
@@ -31,17 +249,351 @@ paths:
 
 components:
   schemas:
+    Temple:
+      type: object
+      required:
+        - id
+        - translations
+      properties:
+        id:
+          type: string
+          format: uuid
+        translations:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/TempleTranslation'
+        longitude:
+          type: number
+          format: double
+        latitude:
+          type: number
+          format: double
+        affiliationType:
+          $ref: '#/components/schemas/AffiliationType'
+        websiteUrl:
+          type: string
+          format: uri
+        phoneNumber:
+          type: string
+        goshuinType:
+          $ref: '#/components/schemas/GoshuinFormat'
+        goshuinServiceOpenUntil:
+          type: string
+          format: partial-time
+          example: "16:00"
+        imageUrl:
+          type: string
+          format: uri
+        originalLocale:
+          type: string
+          example: "ja"
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        enrichment:
+          $ref: '#/components/schemas/EnrichmentMetadata'
+    TempleCreate:
+      type: object
+      required:
+        - translations
+      properties:
+        translations:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/TempleTranslation'
+        longitude:
+          type: number
+          format: double
+        latitude:
+          type: number
+          format: double
+        affiliationType:
+          $ref: '#/components/schemas/AffiliationType'
+        websiteUrl:
+          type: string
+          format: uri
+        phoneNumber:
+          type: string
+        goshuinType:
+          $ref: '#/components/schemas/GoshuinFormat'
+        goshuinServiceOpenUntil:
+          type: string
+          format: partial-time
+          example: "16:00"
+        imageUrl:
+          type: string
+          format: uri
+        originalLocale:
+          type: string
+          example: "ja"
+
+    TempleTranslation:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        region:
+          type: string
+        postalCode:
+          type: string
+        prefecture:
+          type: string
+        city:
+          type: string
+        address:
+          type: string
+        description:
+          type: string
+
+    AffiliationType:
+      type: string
+      enum:
+        - buddhist
+        - shinto
+
+    EnrichmentMetadata:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/EnrichmentStatus'
+        error:
+          type: string
+          readOnly: true
+        attempts:
+          type: integer
+          readOnly: true
+        lastAt:
+          type: string
+          format: date-time
+          readOnly: true
+
+    EnrichmentStatus:
+      type: string
+      enum:
+        - PENDING
+        - PROCESSING
+        - COMPLETE
+        - FAILED
+
+    GoshuinFormat:
+      type: string
+      enum:
+        - written
+        - paper
+        - cut
+        - other
+
+    GoshuinSort:
+      type: string
+      enum:
+        - commentCount
+        - createdAt
+        - proximity
+
+    GoshuinSearchResponse:
+      type: object
+      properties:
+        goshuins:
+          type: array
+          items:
+            $ref: '#/components/schemas/Goshuin'
+        nextPageToken:
+          type: string
+
+    GoshuinCreate:
+      type: object
+      required:
+        - format
+        - translations
+        - imageUrls
+      oneOf:
+        - required: [ templeId ]
+        - required: [ temple ]
+      properties:
+        templeId:
+          type: string
+          format: uuid
+        temple:
+          $ref: '#/components/schemas/GoshuinCreateTemple'
+        format:
+          $ref: '#/components/schemas/GoshuinFormat'
+        pages:
+          type: integer
+          format: int32
+          default: 1
+        originalLocale:
+          type: string
+          example: "ja"
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        translations:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/GoshuinTranslation'
+        imageUrls:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uri
+
+    GoshuinCreateTemple:
+      type: object
+      properties:
+        name:
+          type: string
+        city:
+          type: string
+        affiliationType:
+          $ref: '#/components/schemas/AffiliationType'
+
+    UploadUrlResponse:
+      type: object
+      properties:
+        uploadUrl:
+          type: string
+        fileName:
+          type: string
+        maxSizeBytes:
+          type: integer
+          format: int64
+          example: 5242880
+        allowedContentTypes:
+          type: array
+          items:
+            type: string
+          example: [ "image/jpeg", "image/png", "image/webp" ]
     Goshuin:
+      type: object
+      required:
+        - id
+        - creator
+        - format
+        - temple
+        - pages
+        - translations
+      properties:
+        id:
+          type: string
+          format: uuid
+        creator:
+          $ref: '#/components/schemas/Creator'
+        format:
+          $ref: '#/components/schemas/GoshuinFormat'
+        temple:
+          $ref: '#/components/schemas/TempleLite'
+        pages:
+          type: integer
+          format: int32
+          default: 1
+        originalLocale:
+          type: string
+          example: "ja"
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        translations:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/GoshuinTranslation'
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoshuinImage'
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        enrichment:
+          $ref: '#/components/schemas/EnrichmentMetadata'
+        commentCount:
+          type: integer
+          format: int32
+          readOnly: true
+          description: The number of comments on this goshuin
+
+    Creator:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: string
+          format: uuid
+        profile:
+          $ref: '#/components/schemas/UserProfile'
+
+    GoshuinTranslation:
+      type: object
+      properties:
+        label:
+          type: string
+        description:
+          type: string
+    GoshuinImage:
       type: object
       properties:
         id:
           type: string
           format: uuid
-        shrineName:
+        url:
           type: string
-        date:
+          format: uri
+    TempleLite:
+      type: object
+      required:
+        - id
+        - translations
+      properties:
+        id:
           type: string
-          format: date
+          format: uuid
+        affiliationType:
+          $ref: '#/components/schemas/AffiliationType'
+        translations:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/TempleTranslation'
+        longitude:
+          type: number
+          format: double
+        latitude:
+          type: number
+          format: double
+        originalLocale:
+          type: string
+          example: "ja"
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        enrichment:
+          $ref: '#/components/schemas/EnrichmentMetadata'
+        imageUrl:
+          type: string
+          format: uri
     ErrorResponse:
       type: object
       properties:
@@ -57,3 +609,18 @@ components:
         timestamp:
           type: string
           format: date-time
+
+    UserProfile:
+      type: object
+      properties:
+        displayName:
+          type: string
+        color:
+          type: string
+        avatarUrl:
+          type: string
+        locale:
+          type: string
+
+
+

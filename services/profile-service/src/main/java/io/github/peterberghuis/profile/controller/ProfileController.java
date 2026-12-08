@@ -1,15 +1,17 @@
 package io.github.peterberghuis.profile.controller;
 
+import io.github.peterberghuis.common.dto.UploadUrlResponse;
 import io.github.peterberghuis.profile.api.ProfileApi;
-import io.github.peterberghuis.profile.dto.UploadUrlResponse;
 import io.github.peterberghuis.profile.dto.UserProfile;
 import io.github.peterberghuis.profile.service.ProfileService;
 import io.github.peterberghuis.profile.validator.UserProfileValidator;
+import io.github.peterberghuis.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -21,7 +23,7 @@ public class ProfileController implements ProfileApi {
 
     @Override
     public ResponseEntity<UserProfile> getUserProfile() {
-        UUID userId = getUserIdFromContext();
+        UUID userId = SecurityUtils.getUserIdFromContext();
         return profileService.getProfile(userId)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -30,13 +32,13 @@ public class ProfileController implements ProfileApi {
     @Override
     public ResponseEntity<UserProfile> updateUserProfile(UserProfile userProfile) {
         userPreferencesValidator.validate(userProfile);
-        UUID userId = getUserIdFromContext();
+        UUID userId = SecurityUtils.getUserIdFromContext();
         return ResponseEntity.ok(profileService.upsertProfile(userId, userProfile));
     }
 
     @Override
     public ResponseEntity<UploadUrlResponse> getAvatarUploadUrl(String contentType) {
-        UUID userId = getUserIdFromContext();
+        UUID userId = SecurityUtils.getUserIdFromContext();
         return ResponseEntity.ok(profileService.getAvatarUploadUrl(userId, contentType));
     }
 
@@ -52,11 +54,8 @@ public class ProfileController implements ProfileApi {
         return ResponseEntity.ok(profileService.upsertProfile(userId, userProfile));
     }
 
-    private UUID getUserIdFromContext() {
-        String userIdStr = (String) SecurityContextHolder.getContext().getAuthentication().getCredentials();
-        if (userIdStr == null) {
-            throw new RuntimeException("Unauthorized: No user ID in security context");
-        }
-        return UUID.fromString(userIdStr);
+    @PostMapping("/internal/profiles/bulk")
+    public ResponseEntity<Map<UUID, UserProfile>> getInternalUserProfiles(@RequestBody List<UUID> userIds) {
+        return ResponseEntity.ok(profileService.getProfiles(userIds));
     }
 }

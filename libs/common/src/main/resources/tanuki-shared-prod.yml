@@ -1,0 +1,34 @@
+# Settings shared by every service in the prod environment. Services pull this in from their own application-prod.yml with
+#   spring.config.import: classpath:tanuki-shared-prod.yml
+# and only declare what is specific to them.
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:${DATABASE_URL}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DATABASE_USERNAME}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DATABASE_PASSWORD}}
+  liquibase:
+    enabled: false # migrations run in CI/CD through the Liquibase Cloud Run job
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.CockroachDialect
+        jdbc:
+          lob:
+            non_contextual_creation: true
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: ${JWT_EXPIRATION:900000}
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://project-tanuki.net}
+
+logging:
+  level:
+    root: INFO
+    io.github.peterberghuis: INFO
+    org.springframework.web: INFO
+    org.hibernate.SQL: ERROR
+    org.hibernate.type.descriptor.sql.BasicBinder: ERROR

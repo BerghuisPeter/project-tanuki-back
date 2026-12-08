@@ -1,6 +1,4 @@
 spring:
-  profiles:
-    active: local
   application:
     name: profile-service
   jpa:
@@ -22,7 +20,7 @@ spring:
 
 gcp:
   storage:
-    bucket-name: ${GCP_STORAGE_BUCKET_NAME}
+    bucket-name: ${GCP_STORAGE_BUCKET_NAME:}
     credentials-json: ${GCP_STORAGE_CREDENTIALS_JSON:}
     avatar:
       max-size-bytes: 5242880 # 5MB
@@ -30,6 +28,14 @@ gcp:
         - image/jpeg
         - image/png
         - image/webp
+
+app:
+  internal-auth:
+    # Off for now, which leaves /internal/** open. Switch on once auth-service and goshuin-service send their identity
+    # token (PROFILE_AUTH_ENABLED=true there) and the two settings below are provisioned.
+    enabled: ${INTERNAL_AUTH_ENABLED:false}
+    audience: ${INTERNAL_AUTH_AUDIENCE:} # this service's URL, as the callers request the token for it
+    allowed-emails: ${INTERNAL_AUTH_ALLOWED_EMAIL:} # comma-separated: the auth-service and goshuin-service accounts
 
 server:
   port: ${PORT:8082}

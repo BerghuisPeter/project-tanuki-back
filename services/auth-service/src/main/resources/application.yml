@@ -1,6 +1,4 @@
 spring:
-  profiles:
-    active: local
   application:
     name: auth-service
   jpa:
@@ -15,8 +13,9 @@ spring:
       client:
         registration:
           google:
-            client-secret: ${GOOGLE_CLIENT_SECRET}
-            redirect-uri: "{baseUrl}${GOOGLE_REDIRECT_URI:/login/oauth2/code/{registrationId}}"
+            client-id: ${GOOGLE_CLIENT_ID:583627204016-5o809inoo1hs877478cqtthd15h0a3hn.apps.googleusercontent.com}
+            client-secret: ${GOOGLE_CLIENT_SECRET:}
+            redirect-uri: "${GOOGLE_REDIRECT_URI:{baseUrl}/login/oauth2/code/{registrationId}}"
             scope:
               - openid
               - email
@@ -40,9 +39,15 @@ spring:
       client:
         config:
           profile-service:
-            url: https://${PROFILE_SERVICE_URL}
+            url: ${PROFILE_SERVICE_URL:http://localhost:8082}
             connectTimeout: 2000
             readTimeout: 3000
+
+app:
+  profile-client:
+    id-token:
+      enabled: ${PROFILE_AUTH_ENABLED:false} # send this service's identity token to profile-service's /internal/**
+      audience: ${PROFILE_SERVICE_AUDIENCE:${PROFILE_SERVICE_URL:}}
 
 server:
   port: ${PORT:8081}

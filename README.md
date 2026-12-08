@@ -7,6 +7,8 @@ This project is organized as a multi-module Maven project:
 - **`services/`**: Independent Spring Boot microservices.
     - `auth-service`: Handles authentication, user management, and roles. (Port: 8081)
     - `profile-service`: Manages user profiles. (Port: 8082)
+  - `goshuin-service`: Manages goshuin records and temple data. (Port: 8083)
+  - `enrichment-worker`: Python-based background worker for data enrichment (Geocoding, AI). (Port: 8085)
   - **`libs/`**: Shared infrastructure libraries.
       - `security`: Common security utilities, JWT handling, and shared security configuration.
       - `common`: Generic utilities, shared DTOs, and global exception handling.
@@ -23,8 +25,9 @@ The `security` library provides a standardized way to handle authentication acro
 - **`JwtUtils`**: Handles token generation, validation, and claim extraction.
 - **`JwtAuthenticationFilter`**: A per-request filter that extracts JWT from the `Authorization: Bearer <token>` header
   and populates the `SecurityContext`.
-- **`SharedSecurityConfig`**: Pre-configured `SecurityFilterChain` that enables stateless sessions and JWT
-  authentication.
+- **`JwtSecurity`**: Applies the shared setup (CORS, stateless sessions, JWT authentication, open health and preflight)
+  to an `HttpSecurity`. Each service defines its own `SecurityFilterChain` and passes only its own URL rules.
+- **`SharedSecurityConfig`**: Provides the shared `CorsConfigurationSource`.
 
 ### How to use:
 
@@ -77,7 +80,7 @@ Add the dependency to your `pom.xml`:
 ## Prerequisites
 
 - **Java 25**: The project uses the latest Java features.
-- **Spring Boot 4.0.1**: Utilizing the next generation of Spring.
+- **Spring Boot 4.0.9**: Utilizing the next generation of Spring.
 - **Docker**: Required for running the database and other infrastructure.
 - **Maven**: (Optional) You can use the included `mvnw` wrapper.
 
@@ -89,11 +92,17 @@ If you are opening this repository for the first time, follow these steps:
 
 ### 1. Start the Infrastructure
 
-The database is managed via Docker Compose. Run this from the root directory:
+The database and map tile server are managed via Docker Compose. Run this from the root directory:
 
 ```powershell
 docker compose up -d
 ```
+
+- **PostgreSQL**: Accessible on `localhost:5432`.
+- **Map Tile Server (TileServer-GL)**: Accessible on `localhost:8083`.
+    - **Note**: By default, it only contains a preview dataset for **Zurich, Switzerland**.
+    - To use your own data (e.g., Japan), place your `.mbtiles` file in the `./tileserver-data` directory and restart
+      the service.
 
 ### 2. Configure Environment Variables
 
@@ -185,6 +194,6 @@ When defining foreign keys across schemas in Liquibase, use `addForeignKeyConstr
 ### Reference Documentation
 
 * [Official Apache Maven documentation](https://maven.apache.org/guides/index.html)
-* [Spring Boot Maven Plugin Reference Guide](https://docs.spring.io/spring-boot/4.0.1/maven-plugin)
+* [Spring Boot Maven Plugin Reference Guide](https://docs.spring.io/spring-boot/4.0.9/maven-plugin)
 * [Liquibase Documentation](https://docs.liquibase.com/home.html)
 

@@ -1,7 +1,23 @@
 databaseChangeLog:
-  - changeSet:
-      id: 0
-      author: junie
-      changes:
-        - sql:
-            sql: SELECT 1
+  - include:
+      file: db/changelog/goshuin-service/001-initial-schema/db.changelog-001.yaml
+  - include:
+      file: db/changelog/goshuin-service/002-add-goshuin-table/db.changelog-002.yaml
+  - include:
+      file: db/changelog/goshuin-service/003-add-goshuin-dates/db.changelog-003.yaml
+  - include:
+      file: db/changelog/goshuin-service/004-rename-type-columns/db.changelog-004.yaml
+  - include:
+      file: db/changelog/goshuin-service/005-remove-temple-goshuin-type/db.changelog-005.yaml
+  - include:
+      file: db/changelog/goshuin-service/006-add-user-id-to-goshuin/db.changelog-006.yaml
+  - include:
+      file: db/changelog/goshuin-service/007-split-temple-address/db.changelog-007.yaml
+  - include:
+      file: db/changelog/goshuin-service/008-add-goshuin-commentCount-column/db.changelog-008.yaml
+  - include:
+      file: db/changelog/goshuin-service/009-change-lat-long-type/db.changelog-009.yaml
+  - include:
+      file: db/changelog/goshuin-service/010-add-original-locale/db.changelog-010.yaml
+  - include:
+      file: db/changelog/goshuin-service/011-add-enrichment-status/db.changelog-011.yaml
